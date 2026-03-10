@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shock Transmission in Financial Markets</title>
+    <style>
+        :root {
+            --bg-color: #030008;
+            --card-bg: rgba(15, 15, 20, 0.7);
+            --electric-blue: #00e5ff;
+            --electric-green: #00ff80;
+            --electric-purple: #b500ff;
+            --neon-red: #ff2a2a;
+            --neon-orange: #ff9d00;
+            --text-main: #ffffff;
+            --text-muted: #8892b0;
+            --border-glow: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            /* Lock to single screen */
+        }
+
+        /* Canvas for deep space moving star background */
+        #starfield {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -2;
+        }
+
+        /* Pulsing colored nebula behind the stars */
+        .radial-glow {
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            z-index: -1;
+            background-image:
+                radial-gradient(circle at 40% 40%, rgba(0, 229, 255, 0.08), transparent 45%),
+                radial-gradient(circle at 60% 60%, rgba(181, 0, 255, 0.08), transparent 45%),
+                radial-gradient(circle at 20% 80%, rgba(255, 42, 42, 0.05), transparent 45%);
+            animation: shift-glow 15s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes shift-glow {
+            0% {
+                transform: scale(1) rotate(0deg);
+                filter: hue-rotate(0deg);
+                opacity: 0.6;
+            }
+
+            50% {
+                transform: scale(1.1) rotate(5deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.2) rotate(-5deg);
+                filter: hue-rotate(60deg);
+                opacity: 0.8;
+            }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1600px;
+            padding: 20px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: center;
+        }
+
+        .header-container {
+            text-align: center;
+            margin-bottom: 50px;
+            z-index: 2;
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            font-weight: 900;
+            margin: 0 0 10px 0;
+            letter-spacing: -1.5px;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(165, 180, 252, 0.4);
+            line-height: 1.1;
+        }
+
+        .subtitle {
+            color: var(--electric-blue);
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
+        }
+
+        .pipeline {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            position: relative;
+            padding: 20px 0;
+            z-index: 2;
+        }
+
+        /* Horizontal animated beam */
+        .pipeline::before {
+            content: '';
+            position: absolute;
+            left: 50px;
+            right: 50px;
+            height: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(90deg,
+                    var(--neon-red) 0%,
+                    var(--neon-orange) 25%,
+                    var(--electric-purple) 50%,
+                    var(--electric-blue) 75%,
+                    var(--electric-green) 100%);
+            border-radius: 4px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            z-index: 0;
+            animation: pulse-beam 3s infinite alternate;
+        }
+
+        @keyframes pulse-beam {
+            0% {
+                opacity: 0.6;
+                box-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+            }
+
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            }
+        }
+
+        .node-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 16.5%;
+            /* Narrowed from 18% to spread out nodes */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .node {
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 25px 20px;
+            box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.9);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Hover sweep effect */
+        .node::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+            transform: skewX(-20deg);
+            transition: 0.5s;
+        }
+
+        .node-wrapper:hover .node::after {
+            left: 150%;
+        }
+
+        .node-wrapper:hover {
+            z-index: 50;
+        }
+
+        .node-wrapper:hover .node {
+            transform: translateY(-10px) scale(1.05);
+            border-color: var(--glow-color);
+            background: rgba(20, 20, 25, 0.85);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.9), 0 0 30px calc(var(--glow-color) - 80%);
+        }
+
+        .node-number {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: var(--bg-color);
+            background: var(--glow-color);
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px var(--glow-color);
+        }
+
+        .node-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin: 0 0 12px 0;
+            color: white;
+            line-height: 1.3;
+        }
+
+        .data-pill {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--glow-color);
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        /* Popup Box */
+        .popup {
+            position: absolute;
+            top: 120%;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            width: 290px;
+            background: rgba(10, 10, 15, 0.95);
+            border: 1px solid var(--glow-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.9), 0 0 25px rgba(var(--glow-color-rgb), 0.25);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            /* Extra high to ensure it covers footer */
+            text-align: left;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .node-wrapper:hover .popup {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .popup::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 12px;
+            height: 12px;
+            background: rgba(10, 10, 15, 0.95);
+            border-top: 1px solid var(--glow-color);
+            border-left: 1px solid var(--glow-color);
+        }
+
+        /* ELI5 Popup Box (Appears Above) */
+        .popup-eli5 {
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            width: 290px;
+            background: rgba(10, 20, 30, 0.95);
+            border: 1px solid var(--glow-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 -20px 40px rgba(0, 0, 0, 0.9), 0 0 25px rgba(var(--glow-color-rgb), 0.25);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            text-align: left;
+            pointer-events: none;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Show ELI5 popup ONLY when body has .eli5-mode class and node is hovered */
+        body.eli5-mode .node-wrapper:hover .popup-eli5 {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Hide Deep popup when in ELI5 mode */
+        body.eli5-mode .node-wrapper:hover .popup {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .popup-eli5::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 12px;
+            height: 12px;
+            background: rgba(10, 20, 30, 0.95);
+            border-bottom: 1px solid var(--glow-color);
+            border-right: 1px solid var(--glow-color);
+        }
+
+        .popup-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--glow-color);
+            margin-bottom: 8px;
+            font-weight: 800;
+        }
+
+        .popup-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin: 0;
+            line-height: 1.6;
+            font-weight: 400;
+        }
+
+        /* Glowing colors by stage */
+        .wrapper-catalyst {
+            --glow-color: var(--neon-red);
+            --glow-color-rgb: 255, 42, 42;
+        }
+
+        .wrapper-inflation {
+            --glow-color: var(--neon-orange);
+            --glow-color-rgb: 255, 157, 0;
+        }
+
+        .wrapper-yields {
+            --glow-color: var(--electric-purple);
+            --glow-color-rgb: 181, 0, 255;
+        }
+
+        .wrapper-growth {
+            --glow-color: var(--electric-blue);
+            --glow-color-rgb: 0, 229, 255;
+        }
+
+        .wrapper-crypto {
+            --glow-color: var(--electric-green);
+            --glow-color-rgb: 0, 255, 128;
+        }
+
+        /* Animated connecting arrows (Horizontal) */
+        .arrow-right {
+            position: absolute;
+            right: -38px;
+            /* Pushed further out into gap */
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+            width: 24px;
+            height: 24px;
+            color: var(--glow-color);
+            animation: pulse-arrow-right 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+            filter: drop-shadow(0 0 5px var(--glow-color));
+            z-index: 2;
+        }
+
+        @keyframes pulse-arrow-right {
+
+            0%,
+            100% {
+                transform: translateY(-50%) rotate(-90deg) translateY(-10px);
+                opacity: 0.2;
+            }
+
+            50% {
+                transform: translateY(-50%) rotate(-90deg) translateY(10px);
+                opacity: 1;
+            }
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .footer {
+            margin-top: 60px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            z-index: 0;
+            /* Changed from 2 to stay under popups */
+        }
+
+        .instruction {
+            padding: 8px 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            animation: pulse-border 2s infinite;
+        }
+
+        /* Toggle Switch styling */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 15, 20, 0.8);
+            padding: 8px 15px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .toggle-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+
+        .toggle-label.active {
+            color: var(--electric-blue);
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+        }
+
+        /* The actual switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(30, 30, 40, 0.8);
+            transition: .4s;
+            border-radius: 34px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+        }
+
+        input:checked+.slider {
+            background-color: rgba(0, 229, 255, 0.2);
+            border-color: var(--electric-blue);
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(20px);
+            background-color: var(--electric-blue);
+            box-shadow: 0 0 10px var(--electric-blue);
+        }
+
+        @keyframes pulse-border {
+
+            0%,
+            100% {
+                border-color: rgba(255, 255, 255, 0.2);
+            }
+
+            50% {
+                border-color: rgba(255, 255, 255, 0.6);
+            }
+        }
+
+        .footer-brand {
+            font-weight: 800;
+            font-size: 1.3rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.3);
+            display: flex;
+            align-items: center;
+        }
+
+        .footer-brand span {
+            color: var(--electric-blue);
+            opacity: 0.7;
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- Deep Space Animated Background -->
+    <canvas id="starfield"></canvas>
+    <div class="radial-glow"></div>
+
+    <div class="container">
+        <div class="header-container">
+            <h1>Shock Transmission</h1>
+            <div class="subtitle">The Domino Effect of Market Stress</div>
+        </div>
+
+        <div class="pipeline">
+
+            <!-- Node 1 -->
+            <div class="node-wrapper wrapper-catalyst">
+                <div class="popup-eli5">
+                    <div class="popup-title">ELI5</div>
+                    <p class="popup-desc">Imagine a giant hose that gives the world oil gets pinched. Suddenly, everyone
+                        needs oil but there's much less of it, so the price skyrockets over $100 super fast!</p>
+                </div>
+                <div class="node">
+                    <div class="node-number">1</div>
+                    <h2 class="node-title">Oil Shock</h2>
+                    <div class="data-pill">+29% Brent Surge</div>
+                </div>
+                <div class="popup">
+                    <div class="popup-title">Deep Data</div>
+                    <p class="popup-desc">Triggered by escalating geopolitical conflict, daily global oil flows plummet
+                        from 16M to 4M barrels, sending Brent crude to an intraday high of nearly $120.</p>
+                </div>
+                <div class="arrow-right">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                            d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Node 2 -->
+            <div class="node-wrapper wrapper-inflation">
+                <div class="popup-eli5">
+                    <div class="popup-title">ELI5</div>
+                    <p class="popup-desc">Because oil is used to make and move everything, expensive oil makes
+                        *everything* at the store more expensive. People start expecting prices to stay high.</p>
+                </div>
+                <div class="node">
+                    <div class="node-number">2</div>
+                    <h2 class="node-title">Inflation Shock</h2>
+                    <div class="data-pill">CPI Risk: +150 bps</div>
+                </div>
+                <div class="popup">
+                    <div class="popup-title">Deep Data</div>
+                    <p class="popup-desc">Sustained crude prices in the $115-$130 range threaten to add up to 150 basis
+                        points to the CPI, aggressively repricing inflation expectations.</p>
+                </div>
+                <div class="arrow-right">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                            d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Node 3 -->
+            <div class="node-wrapper wrapper-yields">
+                <div class="popup-eli5">
+                    <div class="popup-title">ELI5</div>
+                    <p class="popup-desc">To fight inflation, the bank raises interest rates. It becomes much more
+                        expensive to borrow money, like buying a house or taking out a big loan for a business.</p>
+                </div>
+                <div class="node">
+                    <div class="node-number">3</div>
+                    <h2 class="node-title">Yields Surge</h2>
+                    <div class="data-pill">10YR Spike > 4.20%</div>
+                </div>
+                <div class="popup">
+                    <div class="popup-title">Deep Data</div>
+                    <p class="popup-desc">Spooked by sticky inflation, bond markets react violently. The 10-year
+                        Treasury yield spikes 17 bps in a single week, altering the risk-free rate math.</p>
+                </div>
+                <div class="arrow-right">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                            d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Node 4 -->
+            <div class="node-wrapper wrapper-growth">
+                <div class="popup-eli5">
+                    <div class="popup-title">ELI5</div>
+                    <p class="popup-desc">Because borrowing money is expensive, big tech companies that need cash to
+                        grow fast suddenly look like bad investments, so people sell their stocks.</p>
+                </div>
+                <div class="node">
+                    <div class="node-number">4</div>
+                    <h2 class="node-title">Growth Crush</h2>
+                    <div class="data-pill">Semiconductors -7%</div>
+                </div>
+                <div class="popup">
+                    <div class="popup-title">Deep Data</div>
+                    <p class="popup-desc">Rising borrowing costs and energy margin compression spark a broad risk-off
+                        unwinding, hammering tech and growth sectors globally.</p>
+                </div>
+                <div class="arrow-right">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3"
+                            d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Node 5 -->
+            <div class="node-wrapper wrapper-crypto">
+                <div class="popup-eli5">
+                    <div class="popup-title">ELI5</div>
+                    <p class="popup-desc">Investors lose so much money in the stock market that they get scared. They
+                        sell their riskiest assets—like Bitcoin—just to get cash back in their pockets.</p>
+                </div>
+                <div class="node">
+                    <div class="node-number">5</div>
+                    <h2 class="node-title">Contagion</h2>
+                    <div class="data-pill">High-Beta Liquidation</div>
+                </div>
+                <div class="popup">
+                    <div class="popup-title">Deep Data</div>
+                    <p class="popup-desc">Macroeconomic liquidity stress forces algorithmic selling. As institutions
+                        rapidly liquidate high-beta digital assets to cover margin, crypto plunges.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="footer">
+
+            <!-- Toggle Component -->
+            <div class="toggle-container">
+                <span id="label-deep" class="toggle-label active"
+                    onclick="document.getElementById('eli5-toggle').click()">Deep Data</span>
+                <label class="switch">
+                    <input type="checkbox" id="eli5-toggle">
+                    <span class="slider"></span>
+                </label>
+                <span id="label-eli5" class="toggle-label" onclick="document.getElementById('eli5-toggle').click()">ELI5
+                    Mode</span>
+            </div>
+
+            <div class="instruction">Hover over nodes to view data</div>
+
+            <div class="footer-brand">
+                Dr. <span>StopLoss</span>
+                <span
+                    style="font-size: 28px; margin-left: 12px; text-shadow: 0 0 10px rgba(255, 153, 51, 0.6);">🦊</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Starfield Animation Script -->
+    <script>
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let stars = [];
+        const numStars = 600;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Star {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = (Math.random() - 0.5) * width;
+                this.y = (Math.random() - 0.5) * height;
+                this.z = Math.random() * width;
+            }
+            update() {
+                this.z -= 1.5; // Speed of stars moving forward
+                if (this.z <= 0) {
+                    this.reset();
+                    this.z = width;
+                }
+            }
+            draw() {
+                let x = (this.x / this.z) * width + width / 2;
+                let y = (this.y / this.z) * height + height / 2;
+                let radius = (1 - this.z / width) * 2; // closer = larger
+                let opacity = 1 - (this.z / width); // closer = brighter
+
+                if (x < 0 || x > width || y < 0 || y > height) {
+                    return; // off screen bounds, don't draw
+                }
+
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(200, 220, 255, ${opacity})`;
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < numStars; i++) {
+            stars.push(new Star());
+        }
+
+        let time = 0;
+        function animate() {
+            time += 0.02;
+            let r = Math.floor(Math.sin(time) * 4 + 4);
+            let g = Math.floor(Math.sin(time * 0.8 + 2) * 3 + 3);
+            let b = Math.floor(Math.sin(time * 1.2 + 4) * 8 + 12);
+
+            // Apply a slight fade for trail effect with dynamically shifting color
+            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.6)`;
+            ctx.fillRect(0, 0, width, height);
+
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // ELI5 Toggle Script
+        const toggleInput = document.getElementById('eli5-toggle');
+        const labelDeep = document.getElementById('label-deep');
+        const labelEli5 = document.getElementById('label-eli5');
+
+        toggleInput.addEventListener('change', function () {
+            if (this.checked) {
+                document.body.classList.add('eli5-mode');
+                labelEli5.classList.add('active');
+                labelDeep.classList.remove('active');
+            } else {
+                document.body.classList.remove('eli5-mode');
+                labelDeep.classList.add('active');
+                labelEli5.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+
+</html>
